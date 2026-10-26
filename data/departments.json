@@ -1,0 +1,6 @@
+{"_note":"SAMPLE DATA ONLY. Fictional departments and made-up ratings for demonstration. Not real California departments, employees, or statistics.",
+"factors":[{"id":"wlb","label":"Work-life balance"},{"id":"trust","label":"Leadership trust"},{"id":"promo","label":"Promotion fairness"},{"id":"remote","label":"Remote flexibility"},{"id":"stress","label":"Stress level (5 = low stress)"}],
+"departments":[
+{"id":"a","name":"Sample Department A (fictional)","ratings":[{"wlb":4,"trust":4,"promo":3,"remote":5,"stress":4},{"wlb":3,"trust":4,"promo":3,"remote":4,"stress":3}]},
+{"id":"b","name":"Sample Department B (fictional)","ratings":[{"wlb":2,"trust":3,"promo":2,"remote":2,"stress":2},{"wlb":3,"trust":2,"promo":3,"remote":3,"stress":2}]},
+{"id":"c","name":"Sample Department C (fictional)","ratings":[{"wlb":4,"trust":3,"promo":4,"remote":3,"stress":3}]}]}

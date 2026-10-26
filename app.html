@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>CareerFit AI — App (prototype)</title><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<header class="nav"><div class="wrap navin"><a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">CareerFit <b>AI</b></a>
+<nav class="tabs"><a href="#scorecard" data-t="scorecard">1 · Scorecard</a><a href="#reality" data-t="reality">2 · Reality Index</a><a href="#report" data-t="report">3 · Transfer Report</a></nav></div></header>
+<div class="proto">Prototype · decision support only, not official advice · sample data is fictional · your answers stay in this browser (localStorage)</div>
+<main class="wrap">
+<section id="scorecard" class="pane"><span class="eyebrow">Layer 1</span><h2>Department Scorecard</h2>
+<p>Rate a department you know (1–5). Scores are averaged across all ratings. <span class="ex-tag">Sample data</span> The three seeded departments are fictional examples.</p>
+<div class="two"><form id="rateForm" class="card form"><h3>Add a rating</h3><label>Department<input id="deptName" list="deptList" required placeholder="e.g. Sample Department A (fictional) or a new name"></label><datalist id="deptList"></datalist><div id="factorInputs"></div><button class="btn full">Save rating</button><p class="muted">Stored only on this device.</p></form>
+<div><div id="scoreTable"></div><button id="resetSc" class="btn ghost sm" type="button">Reset to sample data</button></div></div></section>
+<section id="reality" class="pane"><span class="eyebrow">Layer 2</span><h2>Reality Index</h2><p>For a target role, rate what it really looks like (0–10) and how much each thing matters to you. The index is a priority-weighted average.</p>
+<form id="riForm" class="card form"><label>Target role & department<input id="riRole" placeholder="e.g. IT Supervisor II at Department X"></label><div id="riRows"></div><button class="btn">Calculate Reality Index</button></form>
+<div id="riOut"></div></section>
+<section id="report" class="pane"><span class="eyebrow">Layer 3</span><h2>Transfer Report from Mr. Fit</h2><p>Answer a few questions. Mr. Fit combines them with your Reality Index (if completed) into a CareerFit Score and a written recommendation. Rule-based, no AI service is called.</p>
+<form id="trForm" class="card form"></form><div id="trOut"></div></section>
+</main><footer><div class="wrap"><p class="muted">CareerFit AI prototype. Verify classifications and pay on <a href="https://www.calcareers.ca.gov/">CalCareers</a> and <a href="https://www.calhr.ca.gov/">CalHR</a>. Not affiliated with the State of California.</p></div></footer>
+<script src="app.js"></script></body></html>

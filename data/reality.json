@@ -1,0 +1,8 @@
+{"_note":"Dimensions come from Pavel's proposal (Reality Index: leadership stability, decision speed, workload spikes, employee sentiment) plus commute/telework, growth and pay step. Users enter their own observations; no real data is shipped.",
+"dimensions":[
+{"id":"workload","label":"Workload & spikes","lo":"Constant overtime / heavy spikes","hi":"Steady, predictable"},
+{"id":"telework","label":"Commute / telework","lo":"Full in-office, long commute","hi":"Mostly telework / short commute"},
+{"id":"culture","label":"Culture & employee sentiment","lo":"Low morale","hi":"Healthy, supportive"},
+{"id":"leadership","label":"Leadership stability & decision speed","lo":"Frequent turnover, slow decisions","hi":"Stable, decisive"},
+{"id":"growth","label":"Growth & promotion path","lo":"Dead end","hi":"Clear next steps"},
+{"id":"pay","label":"Pay / salary step outlook","lo":"Pay cut or capped","hi":"Meaningful increase"}]}
