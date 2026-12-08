@@ -1,17 +1,93 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CareerFit AI App | Scorecard, Reality Index &amp; Transfer Report</title><link rel="canonical" href="https://careerfitai.com/app.html"><meta name="description" content="CareerFit AI helps California state employees compare CalCareers job postings and department culture signals to find the state role that fits. Try the prototype with Mr. Fit."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="CareerFit AI"><meta property="og:title" content="CareerFit AI App | Scorecard, Reality Index &amp; Transfer Report"><meta property="og:description" content="CareerFit AI helps California state employees compare CalCareers job postings and department culture signals to find the state role that fits. Try the prototype with Mr. Fit."><meta property="og:url" content="https://careerfitai.com/app.html"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="CareerFit AI App | Scorecard, Reality Index &amp; Transfer Report"><meta name="twitter:description" content="CareerFit AI helps California state employees compare CalCareers job postings and department culture signals to find the state role that fits. Try the prototype with Mr. Fit."><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body>
+<title>CareerFit AI App | Upload, score, draft, and interview prep</title><link rel="canonical" href="https://careerfitai.com/app.html"><meta name="description" content="Upload a CalCareers posting and your resume, rate a department, and draft an SOQ, cover letter, and interview answers in the browser. AI assist is off until a Worker is connected."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="CareerFit AI"><meta property="og:title" content="CareerFit AI App"><meta property="og:description" content="Browser tools for California state job fit: upload, scorecard, Reality Index, transfer report, drafts, and interview prep."><meta property="og:url" content="https://careerfitai.com/app.html"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="CareerFit AI App"><meta name="twitter:description" content="Browser tools for California state job fit. AI assist is off until a Worker is connected."><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body class="app-page">
 <header class="nav"><div class="wrap navin"><a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">CareerFit <b>AI</b></a>
-<nav class="tabs"><a href="#scorecard" data-t="scorecard">1 · Scorecard</a><a href="#reality" data-t="reality">2 · Reality Index</a><a href="#report" data-t="report">3 · Transfer Report</a></nav></div></header>
-<div class="proto">Prototype · decision support only, not official advice · sample data is fictional · your answers stay in this browser (localStorage)</div>
+<nav class="tabs" aria-label="CareerFit tools"><a href="#intake" data-t="intake">Intake</a><a href="#scorecard" data-t="scorecard">Scorecard</a><a href="#reality" data-t="reality">Reality</a><a href="#report" data-t="report">Fit Report</a><a href="#insights" data-t="insights">Insights</a><a href="#documents" data-t="documents">Documents</a><a href="#forecast" data-t="forecast">Forecast</a><a href="#interview" data-t="interview">Interview</a></nav></div></header>
+<div class="proto">Decision support only, not official advice. Sample departments are fictional. Your answers stay in this browser. <span id="aiStatus">AI assist is off (rule-based).</span> <a href="#settings">Settings</a></div>
 <main class="wrap">
-<section id="scorecard" class="pane"><span class="eyebrow">Layer 1</span><h2>Department Scorecard</h2>
-<p>Rate a department you know (1–5). Scores are averaged across all ratings. <span class="ex-tag">Sample data</span> The three seeded departments are fictional examples.</p>
-<div class="two"><form id="rateForm" class="card form"><h3>Add a rating</h3><label>Department<input id="deptName" list="deptList" required placeholder="e.g. Sample Department A (fictional) or a new name"></label><datalist id="deptList"></datalist><div id="factorInputs"></div><button class="btn full">Save rating</button><p class="muted">Stored only on this device.</p></form>
-<div><div id="scoreTable"></div><button id="resetSc" class="btn ghost sm" type="button">Reset to sample data</button></div></div></section>
-<section id="reality" class="pane"><span class="eyebrow">Layer 2</span><h2>Reality Index</h2><p>For a target role, rate what it really looks like (0–10) and how much each thing matters to you. The index is a priority-weighted average.</p>
-<form id="riForm" class="card form"><label>Target role & department<input id="riRole" placeholder="e.g. IT Supervisor II at Department X"></label><div id="riRows"></div><button class="btn">Calculate Reality Index</button></form>
-<div id="riOut"></div></section>
-<section id="report" class="pane"><span class="eyebrow">Layer 3</span><h2>Transfer Report from Mr. Fit</h2><p>Answer a few questions. Mr. Fit combines them with your Reality Index (if completed) into a CareerFit Score and a written recommendation. Rule-based, no AI service is called.</p>
-<form id="trForm" class="card form"></form><div id="trOut"></div></section>
-</main><footer><div class="wrap"><p class="muted">CareerFit AI prototype. Verify classifications and pay on <a href="https://www.calcareers.ca.gov/">CalCareers</a> and <a href="https://www.calhr.ca.gov/">CalHR</a>. Not affiliated with the State of California.</p></div></footer>
-<script src="app.js"></script></body></html>
+<section id="intake" class="pane"><span class="eyebrow print-hide">Step 1</span><h2 class="print-hide">Intake and upload</h2>
+<p class="print-hide">Upload or paste your resume and a CalCareers posting or duty statement. Files are read in this browser with pdf.js and mammoth. They are not uploaded. AI assist can send the text later only if you opt in under Settings.</p>
+<form id="intakeForm" class="card form">
+<label>Your name (optional, printed on drafts)<input id="personName" autocomplete="name"></label>
+<label>Email (optional)<input id="personEmail" type="email" autocomplete="email"></label>
+<label>Phone (optional)<input id="personPhone" autocomplete="tel"></label>
+<label>Resume file (.pdf, .docx, or .txt)<input id="resumeFile" type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+<label>Resume text<textarea id="resumeText" rows="8" placeholder="Or paste your resume here."></textarea></label>
+<label>Posting or duty statement file<input id="postingFile" type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+<label>Posting text<textarea id="postingText" rows="8" placeholder="Or paste the CalCareers posting or duty statement here."></textarea></label>
+<p id="fileStatus" class="file-note" role="status"></p>
+<div class="row-actions"><button class="btn ghost" id="extractPosting" type="button">Extract sections from the posting</button><button class="btn" type="submit">Save and match</button></div>
+<p id="intakeError" class="ex-note" role="alert" hidden></p>
+<label>Role title<input id="postTitle" placeholder="Filled from a Classification line when one is found"></label>
+<label>Department<input id="postDept" placeholder="Filled from a Department line when one is found"></label>
+<label>Duties, one per line<textarea id="dutyLines" rows="6"></textarea></label>
+<label>Knowledge and abilities, one per line<textarea id="ksaLines" rows="4"></textarea></label>
+<label>Minimum qualifications, one per line<textarea id="mqLines" rows="3"></textarea></label>
+<label>SOQ prompts, one per line (optional). If you add any, the SOQ draft follows these instead of every duty.<textarea id="soqLines" rows="3"></textarea></label>
+</form>
+<div id="intakeOut" aria-live="polite"></div>
+</section>
+<section id="scorecard" class="pane"><span class="eyebrow print-hide">Layer 1</span><h2 class="print-hide">Department Scorecard</h2>
+<p class="print-hide">Rate a department you know (1–5). Scores are averages of the ratings stored on this device.</p>
+<p class="print-hide"><span class="ex-tag">Sample data</span> The three seeded departments are fictional examples.</p>
+<div class="two"><form id="rateForm" class="card form print-hide"><h3>Add a rating</h3><label>Department<input id="deptName" list="deptList" required placeholder="Department name"></label><datalist id="deptList"></datalist><div id="factorInputs"></div><button class="btn full" type="submit">Save rating</button><p class="muted">Stored only on this device. Not an employee insight and not verified.</p></form>
+<div><p class="swipe-hint" id="swipeHint">Swipe sideways to see every column.</p><div id="scoreTable"></div><button id="resetSc" class="btn ghost sm print-hide" type="button">Reset to sample data</button></div></div></section>
+<section id="reality" class="pane"><span class="eyebrow print-hide">Layer 2</span><h2 class="print-hide">Reality Index</h2>
+<p class="print-hide">For a target role, rate what it really looks like (0–10) and how much each thing matters to you. The index is a priority-weighted average of your entries. It is not a survey of employees.</p>
+<form id="riForm" class="card form print-hide"><label>Target role and department<input id="riRole" placeholder="e.g. IT Supervisor II at a department you name"></label><div id="riRows"></div><button class="btn" type="submit">Calculate Reality Index</button></form>
+<div id="riOut" aria-live="polite"></div></section>
+<section id="report" class="pane"><span class="eyebrow print-hide">Layer 3</span><h2 class="print-hide">Transfer Report from Mr. Fit</h2>
+<p class="print-hide" id="reportIntro">Answer the questions. Mr. Fit combines them with your Reality Index, if you completed one, into a CareerFit Score. The score is a weighted checklist, not a statistical likelihood of long-term success. The narrative is rule-based unless you turn on AI assist.</p>
+<div id="analysisBox" class="card print-hide" aria-live="polite"></div>
+<form id="trForm" class="card form print-hide"></form>
+<div id="trOut" aria-live="polite"></div></section>
+<section id="insights" class="pane"><span class="eyebrow print-hide">Employee insights</span><h2 class="print-hide">Employee insights</h2>
+<p class="print-hide">Submit anonymous feedback about a department. A copy stays on this device and is not verified. Publishing sends it to the Worker moderation queue, which is not connected until you deploy it and set a Worker URL. Illustrative quotes on the home page are samples, not submissions.</p>
+<div class="two">
+<form id="insightForm" class="card form">
+<label>Department<input id="insightDept" required maxlength="120"></label>
+<label>Tenure<select id="insightTenure"><option value="">Prefer not to say</option><option>Under 1 year</option><option>1-3 years</option><option>4-10 years</option><option>10 or more years</option></select></label>
+<label>Classification or role (optional)<input id="insightRole" maxlength="80"></label>
+<div id="insightFactors"></div>
+<label>What should someone know? Do not include your name or anyone else’s.<textarea id="insightComment" required minlength="10" maxlength="2000"></textarea></label>
+<label>Optional ca.gov email, to mark the note as state-domain verified. Only the domain is stored, and only if you publish. Leave blank to skip.<input id="insightEmail" type="email" autocomplete="off" placeholder="name@department.ca.gov"></label>
+<label class="checkline"><input id="publishInsight" type="checkbox"> Also send this to the moderation queue</label>
+<p class="muted" id="publishNote"></p>
+<button class="btn" type="submit">Save insight</button>
+<p id="insightError" role="alert" hidden></p>
+</form>
+<div>
+<h3>Published insights</h3>
+<div id="publishedInsights" aria-live="polite"></div>
+<h3>Saved on this device</h3>
+<div id="localInsights"></div>
+</div></div></section>
+<section id="documents" class="pane"><span class="eyebrow print-hide">Application builder</span><h2 class="print-hide">Application drafts</h2>
+<p class="print-hide">Drafts quote your resume and leave a placeholder where the posting asks for something your text does not support. They do not invent jobs, dates, or credentials. Review every line before you submit it to CalCareers.</p>
+<div class="row-actions print-hide" role="group" aria-label="Draft type"><button class="btn" id="docSoq" type="button" aria-pressed="true">SOQ</button><button class="btn ghost" id="docCover" type="button" aria-pressed="false">Cover letter</button><button class="btn ghost" id="docResume" type="button" aria-pressed="false">Resume</button></div>
+<div id="docOut" aria-live="polite"></div></section>
+<section id="forecast" class="pane"><span class="eyebrow print-hide">Checklists</span><h2 class="print-hide">Promotion reality check and career health</h2>
+<p class="print-hide">Both scores add the points shown for the answers you pick. The promotion check is not a probability of being promoted and does not use CalHR exam data. The health check is a log of your own habits. It does not estimate pay or market demand.</p>
+<div class="two">
+<form id="promoForm" class="card form"></form>
+<form id="healthForm" class="card form"></form>
+</div>
+<div id="promoOut" aria-live="polite"></div>
+<div id="healthOut" aria-live="polite"></div>
+<div id="healthHistory"></div></section>
+<section id="interview" class="pane"><span class="eyebrow print-hide">Interview prep</span><h2 class="print-hide">State interview prep</h2>
+<p class="print-hide">Questions come from the duties and knowledge lines you saved on Intake. STAR notes are for your own examples. Culture lines use only ratings stored on this device.</p>
+<div id="interviewOut" aria-live="polite"></div></section>
+<section id="settings" class="pane"><span class="eyebrow">Settings</span><h2>AI assist and the Worker</h2>
+<p>AI assist is off until a Worker URL is saved and you opt in. Scores, matches, and drafts keep working without it, and they stay labeled as rule-based.</p>
+<form id="settingsForm" class="card form">
+<label>Worker URL<input id="workerUrl" type="url" placeholder="https://careerfit-ai.your-subdomain.workers.dev" autocomplete="off"></label>
+<p class="muted">Use the https address from <code>npx wrangler deploy</code>. The key stays in the Worker secret, not in this page. Saved only on this device. You can also set a default in config.js after you deploy.</p>
+<label class="checkline"><input id="aiOptIn" type="checkbox"> Send text I choose to this Worker for AI assist. The Worker forwards it to the LLM provider configured with its secret. Leave this off if you do not want that.</label>
+<div class="row-actions"><button class="btn" type="submit">Save settings</button><button class="btn ghost" id="testWorker" type="button">Check connection</button></div>
+<p id="workerStatus" class="status-line" role="status"></p>
+</form>
+<div class="card"><h3>Privacy</h3><p>Resume files are read locally. Optional AI requests send the text in that request, not the file, to the Worker URL you entered. Insight publishing is a separate checkbox and does not send your resume. Early-access email goes to p.bugriyev@gmail.com unless a Worker URL is saved, in which case the request is stored by the Worker.</p></div></section>
+</main>
+<footer><div class="wrap"><p class="muted">CareerFit AI. Verify classifications and pay on <a href="https://www.calcareers.ca.gov/" rel="noopener">CalCareers</a> and <a href="https://www.calhr.ca.gov/" rel="noopener">CalHR</a>. Not affiliated with the State of California. Contact <a href="mailto:p.bugriyev@gmail.com">p.bugriyev@gmail.com</a>. Resumes and answers stay in this browser unless you opt in to AI assist or insight publishing.</p></div></footer>
+<script src="config.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

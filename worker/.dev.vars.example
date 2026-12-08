@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. Do not commit .dev.vars.
+# Leave these blank in git. Set them with `wrangler secret put` before deploy.
+LLM_API_KEY=
+MODERATOR_KEY=
