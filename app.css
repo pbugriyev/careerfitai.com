@@ -13,3 +13,5 @@ td .bar{min-width:60px}.sc td,.sc th{text-align:center!important;font-size:.9rem
 .report h3{margin-top:1.2em}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
 @media print{.nav,.proto,footer,#trForm,.actions,.pane:not(#report){display:none!important}#report{display:block!important;padding:0}}
 .nav{position:relative}
+
+.two>*{min-width:0}

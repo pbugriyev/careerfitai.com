@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('cf_'+k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem('cf_'+k,JSON.stringify(v))};
 let DEPT,REAL;
-function tab(){const t=(location.hash||'#scorecard').slice(1);document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));}
+function tab(){let t=(location.hash||'#scorecard').slice(1);if(!['scorecard','reality','report'].includes(t))t='scorecard';document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));}
 window.addEventListener('hashchange',tab);
 /* ---- Layer 1 ---- */
 function scData(){return LS.get('depts',DEPT.departments)}
@@ -19,10 +19,10 @@ function initRi(){const s=LS.get('ri',{});$('#riRole').value=s.role||'';
  $('#riForm').onsubmit=e=>{e.preventDefault();const el=e.target.elements,o={role:$('#riRole').value};REAL.dimensions.forEach(d=>o[d.id]={r:+el['r_'+d.id].value,p:+el['p_'+d.id].value});o.index=riIndex(o);LS.set('ri',o);renderRi(o)};
  if(s.index!=null)renderRi(s);}
 function riIndex(o){let w=0,t=0;REAL.dimensions.forEach(d=>{w+=o[d.id].p;t+=o[d.id].p*o[d.id].r});return w?Math.round(t/w*10):50}
-function renderRi(o){const gaps=REAL.dimensions.map(d=>({d,g:(o[d.id].p-o[d.id].r)*o[d.id].p})).sort((a,b)=>b.g-a.g);
+function renderRi(o){const gaps=REAL.dimensions.map(d=>({d,g:(o[d.id].p-o[d.id].r)*o[d.id].p})).sort((a,b)=>b.g-a.g);const st=gaps.map(x=>{const r=o[x.d.id].r,p=o[x.d.id].p;return p>=7&&r<=4?'r':(p-r>=3?'y':'g')});
  $('#riOut').innerHTML=`<div class="card result"><div class="sc-top"><div><small>Reality Index</small><h3>${esc(o.role||'Target role')}</h3></div><div class="ring" style="--p:${o.index}"><span>${o.index}</span></div></div>
- <p class="sc-label">${o.index>=75?'The role’s reality lines up well with what matters to you.':o.index>=55?'Mixed fit: some important needs are only partly met.':'Significant gaps between this role’s reality and your priorities.'}</p>
- <ul class="signals">${gaps.map(x=>{const r=o[x.d.id].r,p=o[x.d.id].p,c=p>=7&&r<=4?'r':(p-r>=3?'y':'g');return`<li>${esc(x.d.label)}<b class="${c}">${c=='r'?'Big gap':c=='y'?'Watch':'OK'}</b></li>`}).join('')}</ul></div>`;}
+ <p class="sc-label">${st.includes('r')?`Significant gap${st.filter(c=>c=='r').length>1?'s':''} between this role’s reality and your priorities.`:st.includes('y')?'Mixed fit: some important needs are only partly met.':'The role’s reality lines up with what matters to you.'}</p>
+ <ul class="signals">${gaps.map((x,i)=>{const c=st[i];return`<li>${esc(x.d.label)}<b class="${c}">${c=='r'?'Big gap':c=='y'?'Watch':'OK'}</b></li>`}).join('')}</ul></div>`;}
 /* ---- Layer 3 ---- */
 const Q=[
 {id:'move',q:'What kind of move is this?',o:['Promotion to a supervisory/manager role','Lateral transfer to another department','Promotion within my current department','Moving into a new classification series']},
