@@ -1,2 +1,4 @@
 shot.py
 preview-*.png
+worker/.dev.vars
+worker/node_modules

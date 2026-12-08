@@ -1,0 +1,14 @@
+Classification: IT Supervisor II
+Department: Sample Department A (fictional)
+
+Duties
+- Plan and direct the work of an information technology unit.
+- Prepare budget reports and monitor expenditures.
+- Lead recruitment and training for technical staff.
+
+Knowledge and Abilities
+- Knowledge of project management practices.
+- Ability to communicate technical issues to non-technical partners.
+
+Minimum Qualifications
+- Two years of experience performing duties equivalent to an IT Specialist II.
