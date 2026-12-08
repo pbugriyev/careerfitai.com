@@ -23,6 +23,7 @@ function renderRi(o){const gaps=REAL.dimensions.map(d=>({d,g:(o[d.id].p-o[d.id].
  $('#riOut').innerHTML=`<div class="card result"><div class="sc-top"><div><small>Reality Index</small><h3>${esc(o.role||'Target role')}</h3></div><div class="ring" style="--p:${o.index}"><span>${o.index}</span></div></div>
  <p class="sc-label">${st.includes('r')?`Significant gap${st.filter(c=>c=='r').length>1?'s':''} between this role’s reality and your priorities.`:st.includes('y')?'Mixed fit: some important needs are only partly met.':'The role’s reality lines up with what matters to you.'}</p>
  <ul class="signals">${gaps.map((x,i)=>{const c=st[i];return`<li>${esc(x.d.label)}<b class="${c}">${c=='r'?'Big gap':c=='y'?'Watch':'OK'}</b></li>`}).join('')}</ul></div>`;}
+function riStat(o){if(!o||o.index==null)return null;const st=REAL.dimensions.map(d=>{const x=o[d.id];if(!x)return 'g';return x.p>=7&&x.r<=4?'r':(x.p-x.r>=3?'y':'g')});return st.includes('r')?'r':st.includes('y')?'y':'g'}
 /* ---- Layer 3 ---- */
 const Q=[
 {id:'move',q:'What kind of move is this?',o:['Promotion to a supervisory/manager role','Lateral transfer to another department','Promotion within my current department','Moving into a new classification series']},
@@ -44,7 +45,7 @@ function renderTr(a){const {s,ri}=score(a),sig=[];
  sig.push(['Leadership readiness',a.move==0?['g','y','r'][a.lead]:'g',a.move==0?['Ready','Developing','Not yet'][a.lead]:'N/A for this move']);
  sig.push(['Culture insight',['g','y','r'][a.culture],['Informed','Partial','Unknown'][a.culture]]);
  sig.push(['Life-stage capacity',['g','y','r'][a.life],['High','Moderate','Low'][a.life]]);
- if(ri!=null)sig.push(['Reality Index',ri>=75?'g':ri>=55?'y':'r',ri+' / 100']);
+ if(ri!=null)sig.push(['Reality Index',riStat(LS.get('ri',{}))||(ri>=75?'g':ri>=55?'y':'r'),ri+' / 100']);
  const verdict=s>=75?'Strong fit — worth pursuing.':s>=55?'Promising fit with gaps to close first.':'Proceed with caution — this move may not improve your situation yet.';
  const recs=[];
  if(a.mq>0)recs.push('Re-read the classification specification on CalHR and the posting on CalCareers line by line, and confirm the minimum qualifications (or ask the hiring unit’s HR contact) before investing in the application.');
@@ -54,7 +55,7 @@ function renderTr(a){const {s,ri}=score(a),sig=[];
  if(a.why==2)recs.push('Your main driver is leaving a bad situation. Make sure the new role is a move toward something, not just away, so the same issues don’t follow you.');
  if(a.life==2)recs.push('Your capacity is limited right now. Consider timing the move for a calmer period, or look for a lateral move with lower ramp-up demands.');
  if(a.stress==2)recs.push('Ask specifically about seasonal peaks and overtime expectations; check this against your Reality Index workload rating.');
- if(ri==null)recs.push('Complete the Reality Index (Layer 2) to factor the role’s real demands into this score.');else if(ri<55)recs.push('Your Reality Index shows significant gaps between what you need and what the role offers. Review the red items before deciding.');
+ if(ri==null)recs.push('Complete the Reality Index (Layer 2) to factor the role’s real demands into this score.');else if((riStat(LS.get('ri',{}))||(ri<55?'r':'g'))=='r')recs.push('Your Reality Index shows significant gaps between what you need and what the role offers. Review the red items before deciding.');
  if(!recs.length)recs.push('You look well positioned. Tailor your application and Statement of Qualifications to the duty statement and prepare examples for the interview.');
  const date=new Date().toLocaleDateString();
  $('#trOut').innerHTML=`<div class="card result report" id="reportCard"><div class="sc-top"><div><small>CareerFit Score · ${esc(date)}</small><h3>${esc(a.role||'Target role')}</h3></div><div class="ring" style="--p:${s}"><span>${s}%</span></div></div>
