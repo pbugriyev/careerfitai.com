@@ -46,3 +46,5 @@ a.card .more{display:inline-block;margin-top:8px;color:var(--blue);font-weight:6
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
 #earlyThanks pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border-radius:10px;padding:12px}
+
+.cta .card p{color:var(--ink,#0f172a)}
