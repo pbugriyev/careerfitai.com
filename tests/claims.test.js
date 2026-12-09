@@ -30,9 +30,16 @@ test('landing page claims match what the static site can do today', () => {
 });
 
 test('the app exposes every promised tool and does not ship an API key', () => {
-  ['intake', 'scorecard', 'reality', 'report', 'insights', 'documents', 'forecast', 'interview', 'settings'].forEach(id => {
+  ['classify', 'intake', 'scorecard', 'reality', 'report', 'insights', 'documents', 'forecast', 'interview', 'settings'].forEach(id => {
     assert.match(app, new RegExp('id="' + id + '"'));
   });
+  assert.match(app, /calcareers\.ca\.gov\/Core\/search\/classification\//);
+  assert.match(app, /Not sure which classification fits you\? Start with CalCareers' Find my Classification/);
+  assert.match(app, /Got your matches\? Bring them here/);
+  assert.match(app, /not affiliated with or endorsed by CalHR or CalCareers/i);
+  assert.match(index, /app\.html#classify/);
+  assert.match(index, /not affiliated with or endorsed by CalHR or CalCareers/i);
+  assert.equal(/calhr-logo|ca-seal|state-seal/i.test(index + app), false);
   assert.match(app, /swipe-hint/);
   assert.match(app, /print-hide/);
   assert.match(config, /workerUrl:\s*''/);

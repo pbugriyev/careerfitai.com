@@ -407,7 +407,7 @@ const CF = (() => {
   }
   function fitRecommendations(a, ri, tone) {
     const recs = [];
-    if (a.mq > 0) recs.push('Re-read the classification specification on CalHR and the posting on CalCareers line by line, and confirm the minimum qualifications (or ask the hiring unit’s HR contact) before investing in the application.');
+    if (a.mq > 0) recs.push('Re-read the classification specification on CalHR and the posting on CalCareers line by line, and confirm the minimum qualifications (or ask the hiring unit’s HR contact) before investing in the application. The qualifications page can add up months from jobs you enter against the specification you paste. That total is a planning estimate, not a determination.');
     if (a.skills > 0) recs.push('Map each duty statement item to a concrete example from your work. Where there is no example, plan a stretch assignment, training, or volunteer project to build one.');
     if (a.move === 0 && a.lead > 0) recs.push('For a supervisory move, build evidence of leading people: lead a project, mentor a colleague, or take supervisory training, and ask your manager for feedback on readiness.');
     if (a.culture > 0) recs.push('Ask for informational conversations with people on the target team. Ask about leadership stability, decision speed, workload spikes, and telework in practice.');
@@ -443,13 +443,594 @@ const CF = (() => {
   function promotionScore(answers) { return checklistScore(PROMOTION, answers); }
   function healthScore(answers) { return checklistScore(HEALTH, answers); }
 
+  const MQ_NUM_WORD = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12, fifteen: 15, eighteen: 18, twenty: 20, thirty: 30,
+    'twenty-four': 24, 'twenty four': 24, 'twenty-five': 25, 'thirty-six': 36, 'thirty six': 36
+  };
+  const MQ_NUM = '(?:\\d+(?:\\.\\d+)?|twenty-four|twenty four|twenty-five|thirty-six|thirty six|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty|thirty)';
+
+  function mqRound(n) {
+    return Math.round((Number(n) + Number.EPSILON) * 10) / 10;
+  }
+  function mqNum(raw) {
+    const s = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (/^\d/.test(s)) return parseFloat(s);
+    return Object.prototype.hasOwnProperty.call(MQ_NUM_WORD, s) ? MQ_NUM_WORD[s] : null;
+  }
+  function formatNum(n) {
+    const r = mqRound(n);
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+  function formatMonths(n) {
+    if (n == null || n === '' || Number.isNaN(+n)) return '—';
+    const neg = +n < -1e-9;
+    const v = mqRound(Math.abs(+n));
+    const whole = Math.floor(v + 1e-9);
+    const frac = mqRound(v - whole);
+    const years = Math.floor(whole / 12);
+    const months = mqRound((whole % 12) + frac);
+    const bits = [];
+    if (frac && years) return (neg ? '−' : '') + formatNum(v) + ' months';
+    if (years) bits.push(years + (years === 1 ? ' year' : ' years'));
+    if (months || !years) bits.push(formatNum(months) + (months === 1 ? ' month' : ' months'));
+    const pretty = bits.join(' ');
+    const count = formatNum(v) + (v === 1 ? ' month' : ' months');
+    const text = pretty === count ? count : pretty + ' (' + count + ')';
+    return (neg ? '−' : '') + text;
+  }
+  function cleanMqText(text) {
+    return String(text || '')
+      .replace(/\r/g, '')
+      .replace(/[\u2010-\u2015]/g, '-')
+      .replace(/\u00a0/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
+      .trim();
+  }
+  function findDurations(sentence) {
+    const src = String(sentence || '');
+    const specs = [
+      { re: new RegExp('\\b(' + MQ_NUM + ')\\s+years?\\s+and\\s+(' + MQ_NUM + ')\\s+months?\\b', 'gi'), kind: 'combo' },
+      { re: new RegExp('\\b(' + MQ_NUM + ')\\s+and\\s+a\\s+half\\s+years?\\b', 'gi'), kind: 'half' },
+      { re: new RegExp('\\b(' + MQ_NUM + ')\\s+years?\\b', 'gi'), kind: 'years' },
+      { re: new RegExp('\\b(' + MQ_NUM + ')\\s+months?\\b', 'gi'), kind: 'months' }
+    ];
+    const found = [];
+    specs.forEach(spec => {
+      let m;
+      while ((m = spec.re.exec(src))) {
+        let months = null;
+        if (spec.kind === 'combo') months = mqNum(m[1]) * 12 + mqNum(m[2]);
+        else if (spec.kind === 'half') months = mqNum(m[1]) * 12 + 6;
+        else if (spec.kind === 'years') months = mqNum(m[1]) * 12;
+        else months = mqNum(m[1]);
+        if (months == null || Number.isNaN(months)) continue;
+        found.push({ months: mqRound(months), index: m.index, end: m.index + m[0].length, raw: m[0] });
+      }
+    });
+    found.sort((a, b) => (a.index - b.index) || (b.end - b.index) - (a.end - a.index));
+    const kept = [];
+    found.forEach(d => {
+      if (kept.some(k => d.index < k.end && d.end > k.index)) return;
+      kept.push(d);
+    });
+    return kept;
+  }
+  function splitStatements(text) {
+    const out = [];
+    String(text || '').replace(/\r/g, '').split('\n').forEach(line => {
+      line.replace(/\s+/g, ' ').trim().split(';').forEach(part => {
+        const src = part.trim();
+        if (!src) return;
+        let i = 0;
+        while (i < src.length) {
+          if (src[i] === '(') {
+            const end = src.indexOf(')', i + 1);
+            if (end === -1) {
+              out.push(src.slice(i + 1).trim());
+              i = src.length;
+              break;
+            }
+            out.push(src.slice(i + 1, end).trim());
+            i = end + 1;
+            continue;
+          }
+          let j = i;
+          while (j < src.length && src[j] !== '.' && src[j] !== '(') j++;
+          out.push(src.slice(i, j).trim());
+          i = src[j] === '.' ? j + 1 : j;
+        }
+      });
+    });
+    return out.map(s => s.replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim())
+      .filter(s => /[a-z]{3,}/i.test(s) && !/^(and|or|either)$/i.test(s));
+  }
+  function splitPatterns(text) {
+    const src = cleanMqText(text);
+    const re = /\b(Either|Or|Pattern)\s+([IVX]{1,4}|\d{1,2})\b(?!\s*(?:year|years|month|months|semester|quarter|unit|units)\b)/gi;
+    const marks = [];
+    let m;
+    while ((m = re.exec(src))) marks.push({ index: m.index, end: m.index + m[0].length, id: m[2].toUpperCase() });
+    if (!marks.length) {
+      return { preamble: '', patterns: [{ id: '1', label: 'Minimum qualifications', raw: src }] };
+    }
+    return {
+      preamble: src.slice(0, marks[0].index).trim(),
+      patterns: marks.map((mark, i) => ({
+        id: mark.id,
+        label: 'Pattern ' + mark.id,
+        raw: src.slice(mark.end, i + 1 < marks.length ? marks[i + 1].index : src.length).trim()
+      }))
+    };
+  }
+  function isExamNote(s) {
+    return /within\s+\w+\s+months\s+of\s+satisfying/i.test(s) || /admitted to the examination/i.test(s);
+  }
+  function isCombinationSentence(s) {
+    return /combined on a proportional|combined qualifying experience|may be combined/i.test(s);
+  }
+  function parseSubstitution(sentence) {
+    if (!/substitut/i.test(sentence)) return null;
+    const grad = new RegExp('(' + MQ_NUM + ')\\s+years?\\s+of\\s+graduate[\\s\\S]{0,320}?substitut\\w*\\s+for\\s+(' + MQ_NUM + ')\\s+(years?|months?)', 'i').exec(sentence);
+    if (grad) {
+      const perYears = mqNum(grad[1]) || 1;
+      let grant = mqNum(grad[2]) || 0;
+      if (!/month/i.test(grad[3])) grant *= 12;
+      return { type: 'graduate-for-experience', perYears, grantMonths: mqRound(grant), text: sentence };
+    }
+    const eduForExp = /(?:education|college|academic|university)[\s\S]{0,180}substitut[\s\S]{0,180}experience/i.test(sentence);
+    const expForEdu = /experience[\s\S]{0,180}substitut[\s\S]{0,140}education/i.test(sentence);
+    const year = /year-for-year|year for year/i.test(sentence);
+    if (expForEdu && !eduForExp) return { type: 'experience-for-education', rate: year ? 'year' : 'unspecified', text: sentence };
+    if (eduForExp) return { type: 'education-for-experience', rate: year ? 'year' : 'unspecified', text: sentence };
+    if (expForEdu) return { type: 'experience-for-education', rate: year ? 'year' : 'unspecified', text: sentence };
+    return { type: 'unspecified', rate: year ? 'year' : 'unspecified', text: sentence };
+  }
+  function educationFrom(sentence) {
+    if (/substitut/i.test(sentence)) return null;
+    if (/may not be used to reduce/i.test(sentence)) return null;
+    let level = '';
+    if (/12th grade|twelfth grade|high school/i.test(sentence)) level = 'highschool';
+    else if (/graduation from college|bachelor/i.test(sentence)) level = 'bachelor';
+    else if (/graduate work|master'?s degree|doctorate/i.test(sentence)) level = 'graduate';
+    else if (/education is required|education\s*:/i.test(sentence)) level = 'other';
+    else return null;
+    return {
+      level,
+      text: sentence,
+      conditional: /when general experience is used/i.test(sentence),
+      experienceMaySubstitute: false
+    };
+  }
+  function levelTextFrom(sentence) {
+    const patterns = [
+      /level of responsibility equivalent to(?: that of)?(?: the class of)?\s+(.+)$/i,
+      /performing the duties of (?:a |an )?(.+)$/i
+    ];
+    for (let i = 0; i < patterns.length; i++) {
+      const m = patterns[i].exec(sentence);
+      if (!m) continue;
+      return m[1].replace(/\s+/g, ' ').replace(/[.,;:\s]+$/, '').replace(/\s+\bor\b\s*$/i, '').trim();
+    }
+    return '';
+  }
+  function dutyAreasFrom(sentence) {
+    const m = /areas:\s*(.+)$/i.exec(sentence);
+    return m ? m[1].replace(/[.\s]+$/, '').trim() : '';
+  }
+  function analyzeExperience(sentence) {
+    if (isExamNote(sentence) || isCombinationSentence(sentence) || /substitut/i.test(sentence)) return null;
+    if (!/\b(experience|state service)\b/i.test(sentence)) return null;
+    const durs = findDurations(sentence);
+    if (!durs.length) return null;
+    const mustAt = sentence.search(/must include at least/i);
+    const state = /california state service/i.test(sentence);
+    const levelText = levelTextFrom(sentence);
+    const dutyAreas = dutyAreasFrom(sentence);
+    if (mustAt >= 0 && durs.length >= 2) {
+      const before = durs.filter(d => d.index < mustAt);
+      const after = durs.filter(d => d.index >= mustAt);
+      const main = before[0] || durs[0];
+      return {
+        minimumOnly: false,
+        months: main.months,
+        stateMinimumMonths: after[0] ? after[0].months : null,
+        stateServiceOnly: false,
+        levelText, dutyAreas, text: sentence
+      };
+    }
+    if (mustAt >= 0) {
+      return {
+        minimumOnly: true,
+        months: null,
+        stateMinimumMonths: durs[0].months,
+        stateServiceOnly: false,
+        levelText, dutyAreas, text: sentence
+      };
+    }
+    return {
+      minimumOnly: false,
+      months: durs[0].months,
+      stateMinimumMonths: null,
+      stateServiceOnly: state,
+      levelText, dutyAreas, text: sentence
+    };
+  }
+  function experienceConfirms(row) {
+    const confirms = ['Confirm the duties match this sentence. This page cannot tell whether the work was the kind the specification counts.'];
+    if (row.levelText) confirms.push('Confirm the level of responsibility. The specification names: ' + row.levelText + '.');
+    if (row.stateServiceOnly) confirms.push('Confirm this was California state service. City, county, contractor, and student work stays out unless the specification says otherwise.');
+    if (row.stateMinimumMonths) confirms.push('At least ' + formatMonths(row.stateMinimumMonths) + ' of the time counted on this line has to be California state service at the level named. Confirm that level yourself.');
+    if (row.dutyAreas) confirms.push('Confirm the work was in one of these areas, or work the specification treats as closely related: ' + row.dutyAreas + '.');
+    return confirms;
+  }
+  function scanChunk(raw) {
+    const notes = [];
+    const confirms = [];
+    const substitutions = [];
+    const educationRules = [];
+    const experience = [];
+    let sawExam = false;
+    splitStatements(raw).forEach(sentence => {
+      if (isExamNote(sentence)) {
+        sawExam = true;
+        return;
+      }
+      const sub = parseSubstitution(sentence);
+      if (sub) {
+        substitutions.push(sub);
+        return;
+      }
+      if (isCombinationSentence(sentence)) return;
+      const edu = educationFrom(sentence);
+      if (edu) {
+        educationRules.push(edu);
+        return;
+      }
+      const exp = analyzeExperience(sentence);
+      if (exp) experience.push(exp);
+      else if (/\b(licen[cs]e|certification|certificate|credential)\b/i.test(sentence)) {
+        confirms.push('This text mentions a license, certificate, or credential. Confirm you hold what it names. This page does not check licenses.');
+      }
+    });
+    if (sawExam) notes.push('The specification says people within six months of the experience may be admitted to an exam and still have to meet it before appointment. Those six months are not added as credit.');
+    return { notes, confirms, substitutions, educationRules, experience };
+  }
+  function rowsFromExperience(patternId, experience) {
+    const rows = [];
+    experience.forEach(exp => {
+      if (exp.minimumOnly && rows.length) {
+        const prev = rows[rows.length - 1];
+        prev.stateMinimumMonths = exp.stateMinimumMonths;
+        if (exp.levelText && !prev.levelText) prev.levelText = exp.levelText;
+        prev.confirms = experienceConfirms(prev);
+        return;
+      }
+      const row = {
+        id: patternId + '-e' + (rows.length + 1),
+        kind: 'experience',
+        text: exp.text,
+        months: exp.minimumOnly ? exp.stateMinimumMonths : exp.months,
+        stateServiceOnly: exp.minimumOnly ? /california state service/i.test(exp.text) : !!exp.stateServiceOnly,
+        stateMinimumMonths: exp.minimumOnly ? null : exp.stateMinimumMonths,
+        levelText: exp.levelText || '',
+        dutyAreas: exp.dutyAreas || ''
+      };
+      row.confirms = experienceConfirms(row);
+      rows.push(row);
+    });
+    return rows;
+  }
+  function readFloor(preamble) {
+    const src = String(preamble || '');
+    if (!/combined/i.test(src)) return { combinedFloorMonths: null, educationMayNotReduceFloor: false };
+    const m = /at least\s+(\d+)\s+months/i.exec(src) || /(\d+)\s*-month limit/i.exec(src);
+    return {
+      combinedFloorMonths: m ? +m[1] : null,
+      educationMayNotReduceFloor: /education may not be used to reduce/i.test(src)
+    };
+  }
+  function parseMq(text) {
+    const cleaned = cleanMqText(text);
+    if (!cleaned) {
+      return {
+        empty: true, manual: true, preamble: '', patterns: [], notes: [], globalConfirms: [],
+        combinedFloorMonths: null, educationMayNotReduceFloor: false
+      };
+    }
+    const split = splitPatterns(cleaned);
+    const shared = scanChunk(split.preamble);
+    const floor = readFloor(split.preamble);
+    shared.educationRules.forEach(rule => {
+      rule.experienceMaySubstitute = shared.substitutions.some(s => s.type === 'experience-for-education');
+    });
+    if (shared.experience.length) {
+      shared.experience.forEach(exp => {
+        const bit = exp.levelText
+          ? 'The text above the patterns says state experience has to include time at a level equivalent to ' + exp.levelText + '.'
+          : 'The text above the patterns puts a condition on how state experience is counted.';
+        shared.confirms.push(bit + ' Confirm it yourself. This page does not decide which class is the promotional class.');
+      });
+    }
+    const patterns = split.patterns.map(p => {
+      const local = scanChunk(p.raw);
+      local.educationRules.forEach(rule => {
+        rule.experienceMaySubstitute = local.substitutions.concat(shared.substitutions).some(s => s.type === 'experience-for-education');
+      });
+      const requirements = rowsFromExperience(p.id, local.experience);
+      return {
+        id: p.id,
+        label: p.label,
+        raw: p.raw,
+        requirements,
+        substitutions: shared.substitutions.map(s => Object.assign({}, s)).concat(local.substitutions),
+        educationRules: shared.educationRules.map(r => Object.assign({}, r)).concat(local.educationRules),
+        confirms: local.confirms,
+        notes: local.notes
+      };
+    });
+    const notes = shared.notes.concat(patterns.flatMap(p => p.notes));
+    if (floor.combinedFloorMonths) {
+      notes.unshift('The text says experience from more than one pattern may be combined' +
+        (floor.combinedFloorMonths ? ', and it names a floor of ' + formatMonths(floor.combinedFloorMonths) + '.' : '.') +
+        (floor.educationMayNotReduceFloor ? ' It also says education may not be used to reduce that floor. The combined figure counts jobs you marked, each calendar month once, and does not add education.' : ' The combined figure counts jobs you marked, each calendar month once.'));
+    }
+    const manual = patterns.every(p => !p.requirements.length);
+    if (manual) notes.push('No experience duration was read. Enter the required months yourself. The wording you pasted stays so you can check it.');
+    return {
+      empty: false,
+      manual,
+      preamble: split.preamble,
+      patterns,
+      notes: [...new Set(notes)],
+      globalConfirms: shared.confirms,
+      combinedFloorMonths: floor.combinedFloorMonths,
+      educationMayNotReduceFloor: floor.educationMayNotReduceFloor
+    };
+  }
+  function normMonth(value) {
+    const m = /^(\d{4})-(\d{1,2})$/.exec(String(value || '').trim());
+    if (!m) return null;
+    const month = +m[2];
+    if (month < 1 || month > 12) return null;
+    return (+m[1]) * 12 + (month - 1);
+  }
+  function monthList(start, end) {
+    const out = [];
+    for (let k = start; k <= end; k++) out.push(k);
+    return out;
+  }
+  function clampPercent(p) {
+    if (p == null || p === '') return 100;
+    const n = Number(p);
+    if (!Number.isFinite(n)) return 100;
+    return Math.min(100, Math.max(0, n));
+  }
+  function sumFteMonths(jobs, asOf) {
+    const monthMap = new Map();
+    const meta = {};
+    (jobs || []).forEach(job => {
+      const id = job.id;
+      const start = normMonth(job.start);
+      const end = job.current || !job.end ? normMonth(asOf) : normMonth(job.end);
+      const percent = clampPercent(job.percent);
+      if (start == null || end == null) {
+        meta[id] = { error: 'Enter a start month and an end month, or mark the job as current.', credited: 0, calendar: 0, percent, title: job.title || '' };
+        return;
+      }
+      if (end < start) {
+        meta[id] = { error: 'The end month is before the start month, so these dates were not counted.', credited: 0, calendar: 0, percent, title: job.title || '' };
+        return;
+      }
+      const keys = monthList(start, end);
+      if (keys.length > 12 * 60) {
+        meta[id] = { error: 'This range is longer than 60 years. Shorten it and try again.', credited: 0, calendar: 0, percent, title: job.title || '' };
+        return;
+      }
+      meta[id] = { error: '', credited: 0, calendar: keys.length, percent, title: job.title || '' };
+      keys.forEach(k => {
+        if (!monthMap.has(k)) monthMap.set(k, []);
+        monthMap.get(k).push({ id, frac: percent / 100 });
+      });
+    });
+    let total = 0;
+    let overlapMonths = 0;
+    monthMap.forEach(list => {
+      const raw = list.reduce((s, x) => s + x.frac, 0);
+      const capped = Math.min(1, raw);
+      total += capped;
+      if (raw > 1 + 1e-9) overlapMonths += 1;
+      list.forEach(x => {
+        const share = raw > 0 ? (x.frac / raw) * capped : 0;
+        if (meta[x.id]) meta[x.id].credited += share;
+      });
+    });
+    Object.keys(meta).forEach(id => { meta[id].credited = mqRound(meta[id].credited); });
+    return { total: mqRound(total), meta, overlapMonths };
+  }
+  function suggestedEducationMonths(pattern, education) {
+    const edu = education || {};
+    const college = Math.max(0, +edu.collegeYears || 0);
+    const grad = Math.max(0, +edu.gradYears || 0);
+    let months = 0;
+    (pattern && pattern.substitutions || []).forEach(sub => {
+      if (sub.type === 'education-for-experience' && sub.rate === 'year') months += (college + grad) * 12;
+      if (sub.type === 'graduate-for-experience') {
+        const per = sub.perYears || 1;
+        months += (grad / per) * sub.grantMonths;
+      }
+    });
+    return mqRound(months);
+  }
+  function mqEducationStatus(rules, education, workMonths, requiredMonths) {
+    const edu = education || {};
+    const rank = { none: 0, highschool: 1, some: 2, associate: 2, bachelor: 3, graduate: 4 }[edu.level] ?? 0;
+    const collegeYears = Math.max(0, +edu.collegeYears || 0);
+    const work = Math.max(0, +workMonths || 0);
+    const required = Math.max(0, +requiredMonths || 0);
+    return (rules || []).map(rule => {
+      let met = false;
+      let yearsShort = 0;
+      if (rule.level === 'highschool') met = rank >= 1;
+      else if (rule.level === 'bachelor') {
+        met = rank >= 3 || collegeYears >= 4;
+        yearsShort = met ? 0 : Math.max(0, 4 - collegeYears);
+      } else if (rule.level === 'graduate') {
+        met = rank >= 4 || (+edu.gradYears || 0) > 0;
+        yearsShort = met ? 0 : 1;
+      } else met = false;
+      const extra = mqRound(Math.max(0, work - required));
+      const subMonths = rule.experienceMaySubstitute ? yearsShort * 12 : 0;
+      const substitutionCovers = !!(rule.experienceMaySubstitute && !met && subMonths > 0 && extra + 1e-9 >= subMonths);
+      return Object.assign({}, rule, { met, yearsShort, extraExperienceMonths: extra, substitutionCovers, substitutionMonths: subMonths });
+    });
+  }
+  function requirementJobs(requirement, jobs) {
+    const selected = (jobs || []).filter(job => (job.countsToward || []).indexOf(requirement.id) >= 0);
+    if (!requirement.stateServiceOnly) return { eligible: selected, excluded: [] };
+    return {
+      eligible: selected.filter(job => job.stateService),
+      excluded: selected.filter(job => !job.stateService)
+    };
+  }
+  function evaluateRequirement(requirement, jobs, asOf) {
+    const picked = requirementJobs(requirement, jobs);
+    const credit = sumFteMonths(picked.eligible, asOf);
+    const stateJobs = picked.eligible.filter(job => job.stateService);
+    const stateCredit = sumFteMonths(stateJobs, asOf);
+    const required = requirement.months == null || requirement.months === '' ? null : mqRound(+requirement.months);
+    const edu = mqRound(Math.max(0, +requirement.educationMonths || 0));
+    const work = credit.total;
+    const gap = required == null ? null : mqRound(Math.max(0, required - work - edu));
+    const stateMin = requirement.stateMinimumMonths == null || requirement.stateMinimumMonths === '' ? null : mqRound(+requirement.stateMinimumMonths);
+    const stateGap = stateMin == null ? null : mqRound(Math.max(0, stateMin - stateCredit.total));
+    let status = 'unset';
+    if (required == null) status = 'unset';
+    else if ((gap || 0) > 0 || (stateGap || 0) > 0) status = 'short';
+    else status = 'covered';
+    const jobRows = [];
+    Object.keys(credit.meta).forEach(id => {
+      const meta = credit.meta[id];
+      jobRows.push({ id, title: meta.title, credited: meta.credited, calendar: meta.calendar, percent: meta.percent, error: meta.error });
+    });
+    return {
+      id: requirement.id,
+      text: requirement.text || '',
+      requiredMonths: required,
+      workMonths: work,
+      educationMonths: edu,
+      gapMonths: gap,
+      stateMonths: stateCredit.total,
+      stateMinimumMonths: stateMin,
+      stateGapMonths: stateGap,
+      status,
+      overlapMonths: credit.overlapMonths,
+      jobs: jobRows,
+      excluded: picked.excluded.map(job => ({ id: job.id, title: job.title || '' })),
+      confirms: requirement.confirms || [],
+      levelText: requirement.levelText || '',
+      stateServiceOnly: !!requirement.stateServiceOnly,
+      dutyAreas: requirement.dutyAreas || ''
+    };
+  }
+  function looksLikeStateClassPattern(pattern) {
+    const reqs = pattern.requirements || [];
+    if (!reqs.length) return false;
+    return reqs.every(r => r.stateServiceOnly || (r.levelText && /performing the duties of/i.test(r.text || '') && (r.months == null || +r.months <= 18)));
+  }
+  function evaluateMq(input) {
+    const src = input || {};
+    const asOf = src.asOf || '';
+    const jobs = src.jobs || [];
+    const patterns = (src.patterns || []).map(pattern => {
+      const requirements = (pattern.requirements || []).map(req => evaluateRequirement(req, jobs, asOf));
+      const educationWork = requirements.reduce((best, row) => (best == null || (row.workMonths || 0) > best.workMonths ? row : best), null);
+      const stateClass = looksLikeStateClassPattern(pattern);
+      const education = mqEducationStatus(
+        pattern.educationRules || [],
+        src.education,
+        educationWork ? educationWork.workMonths : 0,
+        educationWork && educationWork.requiredMonths != null ? educationWork.requiredMonths : 0
+      ).map(rule => Object.assign({}, rule, { applies: !rule.conditional || !stateClass }));
+      const educationBlocks = education.some(rule => rule.applies && rule.level !== 'other' && !rule.met && !rule.substitutionCovers);
+      let status = 'unset';
+      if (requirements.some(row => row.status === 'short') || educationBlocks) status = 'short';
+      else if (requirements.some(row => row.status === 'covered')) status = 'covered';
+      else if (!requirements.length) status = 'unset';
+      return {
+        id: pattern.id,
+        label: pattern.label,
+        requirements,
+        education,
+        status,
+        confirms: pattern.confirms || []
+      };
+    });
+    let combined = null;
+    if (src.combinedFloorMonths) {
+      const ids = new Set();
+      (src.patterns || []).forEach(pattern => (pattern.requirements || []).forEach(req => ids.add(req.id)));
+      const used = jobs.filter(job => (job.countsToward || []).some(id => ids.has(id)));
+      const credit = sumFteMonths(used, asOf);
+      const floor = mqRound(+src.combinedFloorMonths);
+      combined = {
+        floorMonths: floor,
+        uniqueMonths: credit.total,
+        meetsFloor: credit.total + 1e-9 >= floor,
+        overlapMonths: credit.overlapMonths,
+        educationMayNotReduce: !!src.educationMayNotReduceFloor
+      };
+    }
+    return { asOf, patterns, combined };
+  }
+  function suggestMqMapping(job, requirement) {
+    if (!job || !requirement) return null;
+    if (requirement.stateServiceOnly && !job.stateService) return null;
+    const hay = [job.title, job.classTitle, job.employer].join(' ').toLowerCase();
+    const reasons = [];
+    let strong = false;
+    if (requirement.levelText) {
+      const phrase = requirement.levelText.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (phrase.length > 8 && hay.includes(phrase)) {
+        strong = true;
+        reasons.push('The title or class includes “' + requirement.levelText + '”.');
+      } else {
+        const tokens = (phrase.match(/[a-z]{5,}/g) || []).filter(t => ['level', 'responsibility', 'equivalent', 'class', 'range', 'performing', 'duties'].indexOf(t) < 0);
+        const hits = [...new Set(tokens.filter(t => hay.includes(t)))];
+        if (hits.length >= 2) {
+          strong = true;
+          reasons.push('The title or class shares words with “' + requirement.levelText + '” (' + hits.slice(0, 4).join(', ') + ').');
+        }
+      }
+    }
+    if (requirement.stateServiceOnly && job.stateService && (strong || !requirement.levelText)) {
+      strong = true;
+      reasons.push('You marked this job as California state service, and this line asks for state service.');
+    }
+    if (!strong && !requirement.levelText && !requirement.stateServiceOnly) {
+      return {
+        suggest: true,
+        weak: true,
+        reasons: ['This line does not name a class. Count the job only if the duties match the sentence.']
+      };
+    }
+    if (!strong) return null;
+    return { suggest: true, weak: false, reasons };
+  }
+  function yearMonthNow(date) {
+    const d = date || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
   return {
     Q, PTS, PROMOTION, HEALTH, DRAFT_NOTE, PLACEHOLDER, SCORE_EXPLAIN,
     tokens, sentences, parsePosting, linesToItems, matchPosting, matchItem,
     buildSoq, buildCover, buildResume, buildDocument, quotedLines, unknownClaims, sourceCorpus,
     interviewQuestions, cultureLines, realityIndex, realityTone,
     careerFitScore, fitVerdict, fitSignals, fitRecommendations, careerFitBreakdown,
-    promotionScore, healthScore, checklistScore
+    promotionScore, healthScore, checklistScore,
+    parseMq, evaluateMq, suggestMqMapping, suggestedEducationMonths, mqEducationStatus,
+    formatMonths, sumFteMonths, yearMonthNow, findDurations
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CF;

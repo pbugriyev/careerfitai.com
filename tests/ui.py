@@ -273,6 +273,115 @@ def main():
                 overflow(pg, width)
                 shot(pg, f'10-settings-{width}.png')
 
+                agpa = (FIX / 'mq-agpa.txt').read_text()
+                ssa = (FIX / 'mq-ssa.txt').read_text()
+                pg.goto(BASE + 'app.html#classify')
+                pg.wait_for_selector('#classifyForm')
+                assert "Not sure which classification fits you? Start with CalCareers' Find my Classification" in pg.inner_text('#classify')
+                assert 'Got your matches? Bring them here' in pg.inner_text('#classify')
+                assert 'not affiliated with or endorsed by CalHR or CalCareers' in pg.inner_text('#indepDisclaimer')
+                link = pg.locator('a[href="https://calcareers.ca.gov/Core/search/classification/"]')
+                assert link.count() == 1
+                assert link.get_attribute('target') == '_blank'
+                pg.fill('#mqTitles', 'Associate Governmental Program Analyst\nStaff Services Analyst')
+                pg.click('#saveTitles')
+                pg.check('input[name=chosenTitle][value="Associate Governmental Program Analyst"]')
+                pg.fill('#mqText', ssa)
+                pg.focus('#parseMq')
+                pg.keyboard.press('Enter')
+                pg.wait_for_function("() => document.querySelector('[data-f=months]') && document.querySelector('[data-f=months]').value === '48'")
+                editor = pg.inner_text('#reqEditor')
+                assert 'year-for-year' in editor
+                assert '12th grade' in editor or 'high school' in editor.lower()
+                pg.fill('#mqText', agpa)
+                pg.click('#parseMq')
+                pg.wait_for_function("() => document.querySelectorAll('[data-f=months]').length === 2")
+                assert pg.locator('[data-f=months]').nth(0).input_value() == '12'
+                assert pg.locator('[data-f=months]').nth(1).input_value() == '36'
+                assert 'Pattern I' in pg.inner_text('#reqEditor')
+                assert 'Pattern II' in pg.inner_text('#reqEditor')
+                pg.focus('#addJob')
+                pg.keyboard.press('Enter')
+                pg.click('#addJob')
+                jobs = pg.locator('#jobList [data-job]')
+                assert jobs.count() == 2
+                first, second = jobs.nth(0), jobs.nth(1)
+                first.locator('[data-f=title]').fill('Staff Services Analyst')
+                first.locator('[data-f=employer]').fill('Sample State Department')
+                first.locator('[data-f=start]').fill('2022-01')
+                first.locator('[data-f=end]').fill('2024-06')
+                first.locator('[data-f=percent]').fill('100')
+                first.locator('[data-f=state]').select_option('yes')
+                first.locator('[data-f=classTitle]').fill('Staff Services Analyst, Range C')
+                first.locator('input[value="I-e1"]').check()
+                first.locator('input[value="II-e1"]').check()
+                second.locator('[data-f=title]').fill('Administrative Analyst')
+                second.locator('[data-f=employer]').fill('County of Example')
+                second.locator('[data-f=start]').fill('2023-01')
+                second.locator('[data-f=end]').fill('2024-12')
+                second.locator('[data-f=percent]').fill('50')
+                second.locator('[data-f=state]').select_option('no')
+                second.locator('input[value="II-e1"]').check()
+                pg.select_option('#eduLevel', 'graduate')
+                pg.fill('#eduYears', '4')
+                pg.fill('#eduGrad', '1')
+                pg.fill('#eduField', 'public administration')
+                pg.click('#classifyForm button[type=submit]')
+                pg.wait_for_selector('#mqResult')
+                result = pg.inner_text('#mqResult')
+                assert 'Planning estimate only' in result
+                assert 'not an official minimum-qualification determination' in result
+                assert 'hiring department decides' in result
+                assert 'capped at one full-time month' in result
+                assert '2 years 9 months (33 months)' in result
+                assert 'No month gap on the numbers you entered' in result
+                assert pg.get_attribute('[data-req-result="I-e1"]', 'data-work') == '30'
+                assert pg.get_attribute('[data-req-result="I-e1"]', 'data-required') == '12'
+                assert pg.get_attribute('[data-req-result="I-e1"]', 'data-gap') == '0'
+                assert pg.get_attribute('[data-req-result="II-e1"]', 'data-work') == '33'
+                assert pg.get_attribute('[data-req-result="II-e1"]', 'data-required') == '36'
+                assert pg.get_attribute('[data-req-result="II-e1"]', 'data-edu') == '6'
+                assert pg.get_attribute('[data-req-result="II-e1"]', 'data-gap') == '0'
+                assert pg.locator('#mqResult a[href*="calhr"]').count() == 0
+                overflow(pg, width)
+                shot(pg, f'11-classify-{width}.png')
+                pg.locator('.callout').screenshot(path=str(PREV / f'11-classify-callout-{width}.png'))
+                pg.locator('#mqResult').screenshot(path=str(PREV / f'11-classify-result-{width}.png'))
+                pg.emulate_media(media='print')
+                assert pg.evaluate("() => getComputedStyle(document.querySelector('#classifyForm')).display") == 'none'
+                assert pg.evaluate("() => getComputedStyle(document.querySelector('#mqResult')).display") != 'none'
+                pg.emulate_media(media='screen')
+                duty = 'Duty statement\n- Prepare budget variance notes for a small unit.\n- Explain eligibility rules to applicants and coworkers.\n'
+                pg.fill('#dutyText', duty)
+                pg.click('#carryClass')
+                assert 'Associate Governmental Program Analyst' in pg.inner_text('#mqParseNote')
+                pg.goto(BASE + 'app.html#documents')
+                pg.wait_for_selector('#draftText')
+                pg.click('#docSoq')
+                carried = pg.inner_text('#docOut')
+                assert 'Associate Governmental Program Analyst' in carried
+                assert 'Prepare budget variance notes for a small unit' in carried
+                assert 'Explain eligibility rules to applicants and coworkers' in carried
+                assert 'Classification from your list' in carried
+                if width == 1440:
+                    shot(pg, '12-carried-soq-1440.png')
+                pg.goto(BASE + 'app.html#interview')
+                pg.wait_for_selector('#interviewOut .q-block')
+                interview_carried = pg.inner_text('#interviewOut')
+                assert 'Prepare budget variance notes for a small unit' in interview_carried
+                assert 'Associate Governmental Program Analyst' in interview_carried
+                pg.goto(BASE + 'app.html#forecast')
+                pg.wait_for_selector('#promoForm input[name=target]')
+                assert pg.input_value('#promoForm input[name=target]') == 'Associate Governmental Program Analyst'
+                assert 'Classification from your list' in pg.inner_text('#promoBanner')
+                if width == 390:
+                    pg.set_viewport_size({'width': 360, 'height': 800})
+                    pg.goto(BASE + 'app.html#classify')
+                    pg.wait_for_selector('#mqResult')
+                    overflow(pg, 360)
+                    shot(pg, '11-classify-360.png')
+                    pg.locator('#mqResult').screenshot(path=str(PREV / '11-classify-result-360.png'))
+
                 if width == 1440:
                     pg.goto(BASE + 'app.html#intake')
                     pg.wait_for_selector('#resumeFile')
