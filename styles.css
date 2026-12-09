@@ -180,7 +180,8 @@ footer h2{font-family:var(--sans);font-size:.78rem;letter-spacing:.14em;text-tra
 .ex-note{font-size:.9rem;font-style:italic;color:#4a453e;margin:4px 0 12px}
 .hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 :focus-visible{outline:3px solid #1c1915;outline-offset:2px}
-.band :focus-visible,.cta :focus-visible,footer :focus-visible,.nav :focus-visible{outline-color:#f6f1e8}
+.band :focus-visible,.cta :focus-visible,footer :focus-visible{outline-color:#f6f1e8}
+.cta .card :focus-visible{outline-color:#1c1915}
 [hidden]{display:none!important}
 #earlyThanks pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f1e8;border-radius:3px;padding:12px;color:var(--ink)}
 .cta .card p,.cta .card label,.cta .card h3{color:var(--ink)}
