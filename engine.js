@@ -471,6 +471,7 @@ const CF = (() => {
     const years = Math.floor(whole / 12);
     const months = mqRound((whole % 12) + frac);
     const bits = [];
+    if (frac && years) return (neg ? '−' : '') + formatNum(v) + ' months';
     if (years) bits.push(years + (years === 1 ? ' year' : ' years'));
     if (months || !years) bits.push(formatNum(months) + (months === 1 ? ' month' : ' months'));
     const pretty = bits.join(' ');
@@ -603,7 +604,7 @@ const CF = (() => {
   }
   function levelTextFrom(sentence) {
     const patterns = [
-      /level of responsibility equivalent to(?: that of)?(?: the)?(?: class of)?\s+(.+)$/i,
+      /level of responsibility equivalent to(?: that of)?(?: the class of)?\s+(.+)$/i,
       /performing the duties of (?:a |an )?(.+)$/i
     ];
     for (let i = 0; i < patterns.length; i++) {
