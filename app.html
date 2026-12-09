@@ -1,11 +1,49 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CareerFit AI App | Upload, score, draft, and interview prep</title><link rel="canonical" href="https://careerfitai.com/app.html"><meta name="description" content="Upload a CalCareers posting and your resume, rate a department, and draft an SOQ, cover letter, and interview answers in the browser. AI assist is off until a Worker is connected."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="CareerFit AI"><meta property="og:title" content="CareerFit AI App"><meta property="og:description" content="Browser tools for California state job fit: upload, scorecard, Reality Index, transfer report, drafts, and interview prep."><meta property="og:url" content="https://careerfitai.com/app.html"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="CareerFit AI App"><meta name="twitter:description" content="Browser tools for California state job fit. AI assist is off until a Worker is connected."><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body class="app-page">
+<title>CareerFit AI App | Qualifications, upload, score, and drafts</title><link rel="canonical" href="https://careerfitai.com/app.html"><meta name="description" content="Bring CalCareers classification titles, estimate minimum qualifications from a class specification you paste, then draft an SOQ and interview answers in the browser. AI assist is off until a Worker is connected. Not affiliated with CalHR or CalCareers."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="CareerFit AI"><meta property="og:title" content="CareerFit AI App"><meta property="og:description" content="Browser tools for California state job fit: upload, scorecard, Reality Index, transfer report, drafts, and interview prep."><meta property="og:url" content="https://careerfitai.com/app.html"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="CareerFit AI App"><meta name="twitter:description" content="Browser tools for California state job fit. AI assist is off until a Worker is connected."><link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="app.css"></head><body class="app-page">
 <header class="nav"><div class="wrap navin"><a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">CareerFit <b>AI</b></a>
-<nav class="tabs" aria-label="CareerFit tools"><a href="#intake" data-t="intake">Intake</a><a href="#scorecard" data-t="scorecard">Scorecard</a><a href="#reality" data-t="reality">Reality</a><a href="#report" data-t="report">Fit Report</a><a href="#insights" data-t="insights">Insights</a><a href="#documents" data-t="documents">Documents</a><a href="#forecast" data-t="forecast">Forecast</a><a href="#interview" data-t="interview">Interview</a></nav></div></header>
-<div class="proto">Decision support only, not official advice. Sample departments are fictional. Your answers stay in this browser. <span id="aiStatus">AI assist is off (rule-based).</span> <a href="#settings">Settings</a></div>
+<nav class="tabs" aria-label="CareerFit tools"><a href="#classify" data-t="classify">Qualifications</a><a href="#intake" data-t="intake">Intake</a><a href="#scorecard" data-t="scorecard">Scorecard</a><a href="#reality" data-t="reality">Reality</a><a href="#report" data-t="report">Fit Report</a><a href="#insights" data-t="insights">Insights</a><a href="#documents" data-t="documents">Documents</a><a href="#forecast" data-t="forecast">Forecast</a><a href="#interview" data-t="interview">Interview</a></nav></div></header>
+<div class="proto">Decision support only, not official advice. CareerFit is independent and is not affiliated with or endorsed by CalHR or CalCareers. Sample departments are fictional. Your answers stay in this browser. <span id="aiStatus">AI assist is off (rule-based).</span> <a href="#settings">Settings</a></div>
 <main class="wrap">
+<section id="classify" class="pane">
+<p class="disclaimer" id="indepDisclaimer"><strong>CareerFit is independent.</strong> It is not affiliated with or endorsed by CalHR or CalCareers. This page does not decide minimum qualifications, exam eligibility, or whether you can be appointed. The hiring department decides.</p>
+<span class="eyebrow print-hide">Start here</span>
+<h2 class="print-hide">Classifications and minimum qualifications</h2>
+<div class="callout print-hide">
+<h3>Not sure which classification fits you? Start with CalCareers' Find my Classification</h3>
+<p>That pilot can suggest classifications and label them strong fit or worth considering. By the State's own description, it does not decide whether you meet minimum qualifications, whether you are eligible for an exam, or help you apply. CareerFit starts after that.</p>
+<p class="ctas"><a class="btn" href="https://calcareers.ca.gov/Core/search/classification/" target="_blank" rel="noopener noreferrer">Open Find my Classification (opens in a new tab)</a></p>
+</div>
+<form id="classifyForm" class="form print-hide">
+<h3>Got your matches? Bring them here</h3>
+<p>Enter one or more classification titles. Choose the one you want to take into the next steps. Nothing you type is sent to a server.</p>
+<label>Classification titles, one per line<textarea id="mqTitles" rows="4" placeholder="Associate Governmental Program Analyst&#10;Staff Services Analyst"></textarea></label>
+<div class="row-actions"><button class="btn" id="saveTitles" type="button">List these titles</button></div>
+<fieldset id="titleChoices"><legend>Chosen classification</legend><p class="ex-note">List your titles to choose one.</p></fieldset>
+<label>Duty statement for the classification you chose (optional)<textarea id="dutyText" rows="5" placeholder="Paste a duty statement if you have one. It can be carried into the application builder and interview prep."></textarea></label>
+<h3>Minimum qualifications from the class specification</h3>
+<p>Open the class specification on <a href="https://www.calhr.ca.gov/" target="_blank" rel="noopener noreferrer">CalHR (opens in a new tab)</a> or the exam bulletin on <a href="https://www.calcareers.ca.gov/" target="_blank" rel="noopener noreferrer">CalCareers (opens in a new tab)</a> and paste the Minimum Qualifications section, including each Either / Or pattern. CareerFit does not download it for you.</p>
+<label>Minimum qualifications text<textarea id="mqText" rows="10" placeholder="Paste the Minimum Qualifications section."></textarea></label>
+<div class="row-actions"><button class="btn" id="parseMq" type="button">Read this specification</button></div>
+<p id="mqParseNote" class="file-note" role="status"></p>
+<div id="reqEditor"></div>
+<div class="row-actions"><button class="btn ghost" id="addReq" type="button">Add a requirement line</button></div>
+<h3>Your jobs</h3>
+<p>Add each job that might count. Months are inclusive. 100 means full time. Overlapping months are capped at one full-time month, and part-time jobs in the same month combine up to that cap. A job is not counted until you check it against a line.</p>
+<div id="jobList"></div>
+<div class="row-actions"><button class="btn ghost" id="addJob" type="button">Add a job</button><button class="btn ghost" id="suggestJobs" type="button">Check jobs that look related</button></div>
+<h3>Your education</h3>
+<label>Education<select id="eduLevel"><option value="">Select one</option><option value="none">No high school diploma or equivalent yet</option><option value="highschool">High school diploma, GED, or equivalent</option><option value="some">Some college</option><option value="associate">Associate degree</option><option value="bachelor">Bachelor's degree</option><option value="graduate">Graduate work past a bachelor's degree</option></select></label>
+<label>Years of college completed<input id="eduYears" type="number" min="0" max="20" step="0.5" inputmode="decimal"></label>
+<label>Years of graduate work after a bachelor's degree<input id="eduGrad" type="number" min="0" max="20" step="0.5" inputmode="decimal"></label>
+<label>Field of study (optional)<input id="eduField" autocomplete="off"></label>
+<p id="classifyError" role="alert" hidden></p>
+<div class="row-actions"><button class="btn" type="submit">Update the estimate</button><button class="btn ghost" id="carryClass" type="button">Use this classification in the other tools</button></div>
+<p class="ex-note">Using the classification replaces the role title in the SOQ builder, interview prep, and the promotion check. A duty statement you pasted replaces the duty lines. Your resume is left as it is.</p>
+</form>
+<div id="mqOut" aria-live="polite"></div>
+</section>
 <section id="intake" class="pane"><span class="eyebrow print-hide">Step 1</span><h2 class="print-hide">Intake and upload</h2>
-<p class="print-hide">Upload or paste your resume and a CalCareers posting or duty statement. Files are read in this browser with pdf.js and mammoth. They are not uploaded. AI assist can send the text later only if you opt in under Settings.</p>
+<p class="print-hide">Upload or paste your resume and a CalCareers posting or duty statement. Files are read in this browser with pdf.js and mammoth. They are not uploaded. AI assist can send the text later only if you opt in under Settings. If you are choosing a classification, start with <a href="#classify">Qualifications</a>. A title and duty statement saved there can be filled in here.</p>
 <form id="intakeForm" class="card form">
 <label>Your name (optional, printed on drafts)<input id="personName" autocomplete="name"></label>
 <label>Email (optional)<input id="personEmail" type="email" autocomplete="email"></label>
@@ -66,6 +104,7 @@
 <div class="row-actions print-hide" role="group" aria-label="Draft type"><button class="btn" id="docSoq" type="button" aria-pressed="true">SOQ</button><button class="btn ghost" id="docCover" type="button" aria-pressed="false">Cover letter</button><button class="btn ghost" id="docResume" type="button" aria-pressed="false">Resume</button></div>
 <div id="docOut" aria-live="polite"></div></section>
 <section id="forecast" class="pane"><span class="eyebrow print-hide">Checklists</span><h2 class="print-hide">Promotion reality check and career health</h2>
+<div id="promoBanner"></div>
 <p class="print-hide">Both scores add the points shown for the answers you pick. The promotion check is not a probability of being promoted and does not use CalHR exam data. The health check is a log of your own habits. It does not estimate pay or market demand.</p>
 <div class="two">
 <form id="promoForm" class="card form"></form>
@@ -88,6 +127,6 @@
 </form>
 <div class="card"><h3>Privacy</h3><p>Resume files are read locally. Optional AI requests send the text in that request, not the file, to the Worker URL you entered. Insight publishing is a separate checkbox and does not send your resume. Early-access email goes to p.bugriyev@gmail.com unless a Worker URL is saved, in which case the request is stored by the Worker.</p></div></section>
 </main>
-<footer><div class="wrap"><p class="muted">CareerFit AI. Verify classifications and pay on <a href="https://www.calcareers.ca.gov/" rel="noopener">CalCareers</a> and <a href="https://www.calhr.ca.gov/" rel="noopener">CalHR</a>. Not affiliated with the State of California. Contact <a href="mailto:p.bugriyev@gmail.com">p.bugriyev@gmail.com</a>. Resumes and answers stay in this browser unless you opt in to AI assist or insight publishing.</p></div></footer>
+<footer><div class="wrap"><p class="muted">CareerFit AI is independent and is not affiliated with or endorsed by CalHR or CalCareers. Verify classifications, minimum qualifications, and pay on <a href="https://www.calcareers.ca.gov/" rel="noopener">CalCareers</a> and <a href="https://www.calhr.ca.gov/" rel="noopener">CalHR</a>. Contact <a href="mailto:p.bugriyev@gmail.com">p.bugriyev@gmail.com</a>. Resumes and answers stay in this browser unless you opt in to AI assist or insight publishing.</p></div></footer>
 <script src="config.js"></script><script src="engine.js"></script><script src="app.js"></script>
 </body></html>
